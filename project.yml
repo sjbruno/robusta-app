@@ -12,7 +12,7 @@ settings:
     # Textos da interface no catálogo App/Localizable.xcstrings (chaves em português).
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
     # Assinatura ad hoc (sem conta de desenvolvedor).
     # Só Apple silicon.

@@ -20,7 +20,7 @@ Ele expande o limite do macOS para agendar o despertar do Mac: em vez de um úni
 
 Requisitos: macOS 27 e Mac com Apple silicon.
 
-1. Baixe o `Robusta-0.1.0.dmg` em [Releases](https://github.com/sjbruno/robusta-app/releases).
+1. Baixe o `.dmg` da [versão mais recente](https://github.com/sjbruno/robusta-app/releases/latest).
 2. Abra o `.dmg` e arraste o **Robusta** para **Aplicativos**.
 3. Abra o Robusta. Se o macOS bloquear, libere uma vez só:
    - clique em **OK**;
@@ -37,6 +37,7 @@ Requisitos: macOS 27 e Mac com Apple silicon.
 - **Recorrência nativa:** a única recorrência que o próprio macOS guarda. Ela vale mesmo com o Robusta fechado ou desinstalado. Use na agenda mais importante.
 - **Dose única:** acontece uma vez e some da lista.
 - **Bule cheio:** mantém o Mac acordado numa faixa de horário (por exemplo, das 9h às 18h), mesmo de tampa fechada. Para funcionar, o Mac precisa estar ligado na tomada.
+- **Editar:** o lápis ao lado de uma dose ou de um bule cheio altera o item. O Robusta agenda a versão nova, confere e só então apaga a anterior. Se a anterior não sair em 3 tentativas, ele pergunta se você quer reverter ou apagar manualmente.
 - **Efeito da dose:** depois de cada dose, o Robusta mantém o Mac acordado por alguns minutos (10, por padrão), para as suas automações terem tempo de começar.
 - **Automações:** a aba Automações encontra as rotinas agendadas no Orca, no Codex e no Claude Desktop e mostra se cada uma tem uma dose na hora certa. Se não tiver, o botão **+ Dose** cria a dose que falta.
 - **Reabastecimento diário:** o Robusta mantém as doses dos próximos 14 dias agendadas e repõe a lista sozinho todo dia, mesmo com o app fechado.

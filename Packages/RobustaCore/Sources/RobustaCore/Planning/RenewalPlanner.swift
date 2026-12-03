@@ -71,6 +71,14 @@ public enum RenewalPlanner {
             droppedByLimit: dropped)
     }
 
+    /// O plano de um `rules.json` contra o que está no sistema.
+    public static func plan(file: RulesFile, snapshot: SchedSnapshot, now: Date,
+                            calendar: Calendar = .current) -> RenewalPlan {
+        let manual = snapshot.events.filter { $0.owner == Robusta.OwnerID.manual && $0.date > now }.count
+        return plan(rules: file.renewalRules, nativeOn: snapshot.repeatSchedule.powerOn, current: snapshot.events,
+                    now: now, calendar: calendar, manualCount: manual)
+    }
+
     /// Ocorrências da agenda em [start, end), no calendário dado.
     /// Dia sem o horário (pulo de horário de verão) é pulado; nada é inventado.
     public static func occurrences(of rule: AgendaRule, from start: Date, to end: Date, calendar: Calendar) -> [Date] {

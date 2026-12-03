@@ -1,3 +1,4 @@
+import RobustaCore
 import SwiftUI
 
 enum MainTab: String, CaseIterable, Identifiable {
@@ -21,6 +22,7 @@ struct MainView: View {
     @State private var footerHeight: CGFloat = 40
     @State private var scrollEdges = ScrollEdges(top: false, bottom: false)
     private let initialSelectedDay: Date?
+    private static let topID = "top"
 
     init(store: AppStore, initialTab: MainTab = .agenda, initialSelectedDay: Date? = nil) {
         self.store = store
@@ -38,15 +40,25 @@ struct MainView: View {
                     Divider()
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
-                ScrollView {
-                    content
-                        // Largura exata: nenhum bloco consegue alargar a tela. Seguro porque
-                        // a barra de rolagem fica escondida e a área visível = largura da janela.
-                        .frame(width: DS.Size.windowWidth - 2 * DS.Spacing.l, alignment: .leading)
-                        .clipped()
-                        .padding(DS.Spacing.l)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { store.measuredContentWidth = $0 }
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        content
+                            // Largura exata: nenhum bloco consegue alargar a tela. Seguro porque
+                            // a barra de rolagem fica escondida e a área visível = largura da janela.
+                            .frame(width: DS.Size.windowWidth - 2 * DS.Spacing.l, alignment: .leading)
+                            .clipped()
+                            .padding(DS.Spacing.l)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { store.measuredContentWidth = $0 }
+                            .id(Self.topID)
+                    }
+                    // Quem salva está lá embaixo: o aviso de erro ou de edição pendente aparece no topo.
+                    .onChange(of: store.actionError) {
+                        if store.actionError != nil { withAnimation { scroll.scrollTo(Self.topID, anchor: .top) } }
+                    }
+                    .onChange(of: store.openEdit) {
+                        if store.openEdit != nil { withAnimation { scroll.scrollTo(Self.topID, anchor: .top) } }
+                    }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // Sem barra: com mouse conectado o macOS usa barra fixa, que rouba
@@ -131,6 +143,9 @@ struct MainView: View {
         if !store.hasPermission {
             AuthorizationBanner(store: store)
         }
+        if let open = store.openEdit {
+            PendingEditBanner(store: store, open: open)
+        }
         if let busiest = store.busiestDay, !store.densityDismissed {
             Banner(symbol: DS.Symbol.awake, tint: DS.Palette.warning,
                    message: String(localized: "\(Fmt.day(busiest.day).capitalizedFirst), suas agendas servem \(busiest.count) doses. Na tomada, um bule cheio mantém o Mac acordado nesse período, em vez de acordá-lo tantas vezes.")) {
@@ -140,6 +155,75 @@ struct MainView: View {
                 Button("Manter assim") { store.densityDismissed = true }
                     .buttonStyle(.borderless)
             }
+        }
+    }
+}
+
+/// Uma edição que não terminou. Primeiro pergunta o que fazer; em "Apagar manualmente",
+/// lista o que sobrou.
+private struct PendingEditBanner: View {
+    @Bindable var store: AppStore
+    let open: AppStore.OpenEdit
+
+    var body: some View {
+        Banner(symbol: DS.Symbol.warning, tint: DS.Palette.warning, message: message) {
+            if !open.edit.manual {
+                Button("Reverter") { store.revertEdit() }
+                    .help("Volta para a versão anterior e apaga a nova.")
+                if open.status.missing.isEmpty {
+                    Button("Apagar manualmente") { store.keepEdit() }
+                        .help("Fica a versão nova; você apaga o que sobrou, uma dose por vez.")
+                } else {
+                    Button("Concluir") { store.keepEdit() }
+                        .help("Agenda o que falta da versão nova.")
+                }
+            }
+        }
+        .disabled(store.isBusy)
+        if open.edit.manual {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                ForEach(open.status.leftovers, id: \.key) { event in
+                    HStack(spacing: DS.Spacing.s) {
+                        Text(Fmt.dayAndTime(event.date).capitalizedFirst).monospacedDigit()
+                        Spacer()
+                        Button("Apagar", role: .destructive) { store.cancelLeftover(event) }
+                            .accessibilityLabel("Apagar a dose de \(Fmt.dayAndTime(event.date))")
+                    }
+                    .font(.callout)
+                }
+                if !isOnce {
+                    Text("O reabastecimento diário também apaga o que sobrar.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, DS.Spacing.m)
+            .disabled(store.isBusy)
+        }
+    }
+
+    private var isOnce: Bool {
+        if case .once = open.edit.new { true } else { false }
+    }
+
+    private var message: String {
+        let new = describe(open.edit.new), old = describe(open.edit.old)
+        if open.edit.manual {
+            return String(localized: "Sobraram doses de uma edição (\(old)). Apague abaixo.")
+        }
+        if !open.status.missing.isEmpty {
+            return String(localized: "A edição para \(new) não terminou. Concluir ou voltar para \(old)?")
+        }
+        return String(localized: "A nova versão (\(new)) está agendada, mas não consegui apagar a anterior (\(old)) em \(AgendaEditor.editAttempts) tentativas. O que você quer fazer?")
+    }
+
+    private func describe(_ item: PendingEdit.Item) -> String {
+        switch item {
+        case .agenda(let rule):
+            String(localized: "\(Fmt.weekdays(rule.weekdays.calendarWeekdays).lowercased()) às \(Fmt.time(hour: rule.hour, minute: rule.minute))")
+        case .window(let window):
+            String(localized: "bule cheio \(Fmt.time(hour: window.startHour, minute: window.startMinute))–\(Fmt.time(hour: window.endHour, minute: window.endMinute)), \(Fmt.weekdays(window.weekdays.calendarWeekdays).lowercased())")
+        case .once(let record):
+            Fmt.dayAndTime(record.date)
         }
     }
 }

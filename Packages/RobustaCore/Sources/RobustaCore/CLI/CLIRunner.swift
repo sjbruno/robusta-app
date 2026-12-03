@@ -437,6 +437,9 @@ public struct CLIRunner: Sendable {
             case .tooSoon: return tooSoon
             case .nativeDaysUnknown: return CLIFailure(code: "ui_only", exit: .uiOnly, message: "This needs the Robusta app.")
             case .permissionMissing: return permissionFailure
+            // Editar é só pela interface: nenhum comando da CLI chega aqui.
+            case .duplicate, .editPending, .notApplied, .incomplete, .stillScheduled, .nativeUncertain:
+                return CLIFailure(code: "failed", exit: .failure, message: "\(editError)")
             }
         }
         if error as? RenewalService.ServiceError == .permissionMissing { return permissionFailure }

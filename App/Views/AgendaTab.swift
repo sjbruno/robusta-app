@@ -6,6 +6,9 @@ struct AgendaTab: View {
     @Bindable var store: AppStore
     var initialSelectedDay: Date?
     @State private var showingForm: Bool
+    /// Linha em edição na lista de Agendas. Nunca junto com o formulário de nova dose:
+    /// seriam dois "Salvar" respondendo ao Return.
+    @State private var editingID: String?
 
     init(store: AppStore, initialSelectedDay: Date? = nil) {
         self.store = store
@@ -31,12 +34,25 @@ struct AgendaTab: View {
             }
             NextWakeHeader(wake: store.nextWake)
             CalendarStrip(store: store, initialSelectedDay: initialSelectedDay)
-            AgendasSection(store: store)
+            AgendasSection(store: store, editingID: $editingID)
             UpcomingSection(store: store)
         }
         .onChange(of: store.formRequests) { showingForm.toggle() }
         // "Usar bule cheio" no aviso de muitas doses: abre o formulário já preenchido.
         .onChange(of: store.windowDraft) { if store.windowDraft != nil { showingForm = true } }
+        .onChange(of: showingForm) { if showingForm { editingID = nil } }
+        .onChange(of: editingID) {
+            if editingID != nil {
+                showingForm = false
+                store.windowDraft = nil
+            }
+        }
+        // Só para as capturas: abre a edição da primeira agenda.
+        .onChange(of: store.phase, initial: true) {
+            if store.editStartsOpen, store.phase == .ready, let first = store.agendas.first(where: { !$0.isNative }) {
+                editingID = AgendasSection.Entry.agenda(first).id
+            }
+        }
     }
 }
 
@@ -67,6 +83,7 @@ private struct NextWakeHeader: View {
 
 private struct AgendasSection: View {
     @Bindable var store: AppStore
+    @Binding var editingID: String?
     @State private var showsRecurring = true
     @State private var showsPots = true
     @State private var showsOnce = true
@@ -74,7 +91,7 @@ private struct AgendasSection: View {
     private static let pageSize = 6
     @State private var page = 0
 
-    private enum Entry: Identifiable {
+    enum Entry: Identifiable {
         case agenda(AgendaItem)
         case window(AwakeWindow)
         case once(WakeItem)
@@ -109,24 +126,13 @@ private struct AgendasSection: View {
                 Text("Nenhuma agenda. Crie uma para o Mac acordar sempre no mesmo horário.")
                     .font(.callout).foregroundStyle(.secondary)
             }
-            ForEach(native) { agenda in
-                AgendaRow(store: store, agenda: agenda, isMostFrequent: agenda.id == store.mostFrequentAgendaID)
-            }
+            ForEach(native.map(Entry.agenda)) { row($0) }
             if rest.isEmpty && !(recurring.isEmpty && pots.isEmpty && once.isEmpty) {
                 Text("Nenhuma agenda com esse filtro.").font(.callout).foregroundStyle(.secondary)
             }
             let pageCount = max(1, Int((Double(rest.count) / Double(Self.pageSize)).rounded(.up)))
             let current = min(page, pageCount - 1)
-            ForEach(rest.dropFirst(current * Self.pageSize).prefix(Self.pageSize)) { entry in
-                switch entry {
-                case .agenda(let agenda):
-                    AgendaRow(store: store, agenda: agenda, isMostFrequent: agenda.id == store.mostFrequentAgendaID)
-                case .window(let window):
-                    FullPotRow(store: store, window: window)
-                case .once(let wake):
-                    OnceRow(store: store, wake: wake)
-                }
-            }
+            ForEach(rest.dropFirst(current * Self.pageSize).prefix(Self.pageSize)) { row($0) }
             if pageCount > 1 {
                 Pager(page: current, count: pageCount) { page = $0 }
             }
@@ -136,6 +142,53 @@ private struct AgendasSection: View {
         .onChange(of: showsRecurring) { page = 0 }
         .onChange(of: showsPots) { page = 0 }
         .onChange(of: showsOnce) { page = 0 }
+        // Trocar de página ou de filtro fecha a edição, que sairia da tela.
+        .onChange(of: page) { editingID = nil }
+        .onChange(of: showsRecurring) { editingID = nil }
+        .onChange(of: showsPots) { editingID = nil }
+        .onChange(of: showsOnce) { editingID = nil }
+    }
+
+    /// A linha, ou o formulário no lugar dela enquanto é editada.
+    @ViewBuilder private func row(_ entry: Entry) -> some View {
+        if editingID == entry.id {
+            NewWakeForm(store: store, editing: target(entry)) { editingID = nil }
+        } else {
+            let edit = { editingID = entry.id }
+            switch entry {
+            case .agenda(let agenda):
+                AgendaRow(store: store, agenda: agenda, isMostFrequent: agenda.id == store.mostFrequentAgendaID, edit: edit)
+            case .window(let window):
+                FullPotRow(store: store, window: window, edit: edit)
+            case .once(let wake):
+                OnceRow(store: store, wake: wake, edit: edit)
+            }
+        }
+    }
+
+    private func target(_ entry: Entry) -> EditTarget {
+        switch entry {
+        case .agenda(let agenda): .agenda(agenda)
+        case .window(let window): .window(window)
+        case .once(let wake): .once(wake)
+        }
+    }
+}
+
+/// Lápis das linhas de Agendas. Com uma edição por terminar, espera ela ser resolvida.
+private struct EditButton: View {
+    @Bindable var store: AppStore
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: DS.Symbol.edit) }
+            .buttonStyle(.borderless)
+            .disabled(store.isBusy || store.openEdit != nil)
+            .help(store.openEdit == nil
+                  ? String(localized: "Editar")
+                  : String(localized: "Resolva primeiro a edição que não terminou, no aviso acima."))
+            .accessibilityLabel(label)
     }
 }
 
@@ -211,6 +264,7 @@ private struct FilterIcon: View {
 private struct FullPotRow: View {
     @Bindable var store: AppStore
     let window: AwakeWindow
+    let edit: () -> Void
     @State private var confirming = false
 
     var body: some View {
@@ -223,6 +277,7 @@ private struct FullPotRow: View {
                     .font(.body.weight(.semibold).monospacedDigit())
                 Text(Fmt.weekdays(window.weekdays.calendarWeekdays).capitalizedFirst).foregroundStyle(.secondary)
                 Spacer()
+                EditButton(store: store, label: String(localized: "Editar bule cheio das \(Fmt.time(hour: window.startHour, minute: window.startMinute))"), action: edit)
                 Button { confirming.toggle() } label: { Image(systemName: DS.Symbol.delete) }
                     .buttonStyle(.borderless)
                     .disabled(store.isBusy)
@@ -249,6 +304,7 @@ private struct FullPotRow: View {
 private struct OnceRow: View {
     @Bindable var store: AppStore
     let wake: WakeItem
+    let edit: () -> Void
     @State private var confirming = false
 
     var body: some View {
@@ -258,6 +314,7 @@ private struct OnceRow: View {
                 Text(Fmt.time(wake.date)).font(.body.weight(.semibold).monospacedDigit())
                 Text(Fmt.day(wake.date).capitalizedFirst).foregroundStyle(.secondary)
                 Spacer()
+                EditButton(store: store, label: String(localized: "Editar a dose única de \(Fmt.dayAndTime(wake.date))"), action: edit)
                 Button { confirming.toggle() } label: { Image(systemName: DS.Symbol.delete) }
                     .buttonStyle(.borderless)
                     .disabled(store.isBusy)
@@ -286,6 +343,7 @@ private struct AgendaRow: View {
     @Bindable var store: AppStore
     let agenda: AgendaItem
     let isMostFrequent: Bool
+    let edit: () -> Void
 
     private enum Pending { case makeNative, unmakeNative, delete }
     @State private var pending: Pending?
@@ -304,6 +362,10 @@ private struct AgendaRow: View {
                         .accessibilityLabel("Maior incidência")
                 }
                 Spacer()
+                // Recorrência criada fora: primeiro "Servir como Robusta".
+                if !agenda.isForeign {
+                    EditButton(store: store, label: String(localized: "Editar agenda das \(Fmt.time(hour: agenda.hour, minute: agenda.minute))"), action: edit)
+                }
                 Button { pending = pending == .delete ? nil : .delete } label: { Image(systemName: DS.Symbol.delete) }
                     .buttonStyle(.borderless)
                     .disabled(store.isBusy)
@@ -515,11 +577,18 @@ private struct UpcomingSection: View {
                     }
                 }
             } else {
-                Text(wake.source.isRobusta
-                     ? String(localized: "Recorrência nativa: para mudar, use a agenda acima.")
-                     : String(localized: "Dose de outro app ou do sistema. O Robusta só mostra; não cancela."))
+                Text(explanation(wake))
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func explanation(_ wake: WakeItem) -> String {
+        switch wake.source {
+        case .native: String(localized: "Recorrência nativa: para mudar, use a agenda acima.")
+        case .agenda: String(localized: "Esta dose não é mais de nenhuma agenda. O reabastecimento diário a apaga.")
+        default: String(localized: "Dose de outro app ou do sistema. O Robusta só mostra; não cancela.")
         }
     }
 

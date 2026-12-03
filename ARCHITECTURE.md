@@ -16,7 +16,7 @@ Writing to `pmset` needs root. Robusta never runs its own code as root: the one-
 | `…/Model/` | `EventType`, `Weekdays` (IOKit bit mask, bit 0 = Monday), `PowerEvent`, `RepeatSchedule`, `AgendaRule`, `AwakeWindow` (full pot), `PowerSource`. |
 | `…/Parsing/` | `IOKitMapper` (main reader) and `SchedParser` (`pmset -g sched` text, fallback). Pure functions. |
 | `…/Commands/` | `PmsetCommand`: builds the `pmset` argv and validates owner, type and days against the sudoers rules. Has no case for `cancelall` or `cancel <index>`. |
-| `…/Planning/` | `RenewalPlanner` (what to create and cancel; pure and idempotent) and `CoveragePlanner` (automation coverage). |
+| `…/Planning/` | `RenewalPlanner` (what to create and cancel; pure and idempotent), `EditPlanner` (what is still missing or left over in an edit; pure) and `CoveragePlanner` (automation coverage). |
 | `…/Automations/` | Read-only readers for Orca, Codex and Claude Desktop schedules, cron and RRULE parsing. |
 | `…/System/` | `PowerScheduleReader` (IOKit), `ProcessRunner`, `PmsetRunner` (`sudo -n`), `RulesStore`, `FileLock`, `Log`, `RenewalService`, `AgendaEditor` (every user edit, in a safe order, plus uninstall), `AwakeAssertions`/`KeepAwake`. |
 | `…/CLI/` | The logic of `robusta-cli`: `CLIParser` (arguments), `CLIRunner` (commands, text/JSON output, exit codes), `CLIGuide` (instructions for agents and the `SKILL.md`) and `SkillRegistry`. Tested with `swift test`; the executable only calls them. |
@@ -41,6 +41,21 @@ Writing to `pmset` needs root. Robusta never runs its own code as root: the one-
 9. The app creates and shows only wake/power-on (`wake`, `poweron`, `wakeorpoweron`). When it rewrites `pmset repeat`, it preserves the sleep/shutdown side; `repeat cancel` only when that side is empty.
 10. Network only on **Check for updates** (GitHub's latest release API, generic User-Agent, no user data).
 11. `robusta-cli` never touches `pmset repeat`: the native recurrence can only be changed in the app (the CLI exits 4). It never schedules sleep or shutdown, a removal needs `--yes`, and `guide --install-skill` writes only inside the user's home folder, to a folder the caller names (there is no default agent folder). A test proves that no CLI operation emits a `repeat` command.
+
+### Editing a shot or a full pot
+
+`renewHoldingLock` keeps cancelling even when a creation fails, so an edit never goes through a plain renewal (or remove + add). `AgendaEditor` does it in checked steps, under the lock:
+
+1. Writes the new version to `rules.json` (same `id`) together with a `pendingEdit` record (`old`, `new`, `manual`), **before** touching `pmset`. If the app dies halfway, the window picks it up from there.
+2. Schedules what is missing from the new version and reads the system back. Up to 3 attempts, only for what is still missing (`schedule` duplicates). If it does not go in, the previous file comes back and whatever was created is removed: nothing changed.
+3. Only then cancels the previous version and reads back, up to 3 attempts. If it will not go, the record stays and the window asks: **Revert** (the same engine the other way round) or **Delete manually** (keep the new one and cancel the leftovers one by one).
+4. The record is cleared once nothing is missing or left over. The daily refill removes leftover `robusta.agenda` events on its own; single shots (`robusta`) only leave when the user deletes them.
+
+Verification is `EditPlanner` over a fresh read, limited to the edited item, so a failure in another schedule does not undo the edit. While an edit is unfinished, no other edit starts.
+
+The native recurrence is different: `pmset repeat` is replaced by a single command, so the old one only leaves when the new one goes in. The editor writes it, reads both sides back (the sleep/shutdown side is preserved) and, if it does not match, restores the file and the previous `repeat`. It never uses `repeat cancel` for an edit.
+
+Editing exists only in the app; `robusta-cli` has no edit command.
 
 ### The sudoers file
 

@@ -54,6 +54,7 @@ final class AppStore {
     var automationGroupsStartExpanded = false
     var unboundedHeight = false
     var formStartsOpen = false
+    var editStartsOpen = false
     var uninstallStartsConfirming = false
     var formRequests = 0
     var measuredContentWidth: CGFloat = 0
@@ -191,6 +192,7 @@ final class AppStore {
         automationsLoaded = true
         let directory = FileManager.default.temporaryDirectory.appending(path: "robusta-sample-\(UUID().uuidString)")
         let sampleStore = RulesStore(url: directory.appending(path: "rules.json"))
+        // Edição pendente: o `pmset` simulado se recusa a apagar a versão anterior.
         var file = sample.rulesFile(dense: scenario == .dense)
         var state = sample.snapshot
         switch scenario {
@@ -209,7 +211,12 @@ final class AppStore {
         let log = Log(category: "exemplo", fileURL: nil)
         // Renova uma vez para os avulsos das agendas existirem, como no Mac real.
         _ = try? RenewalService(store: sampleStore, reader: system, executor: system, lockURL: lock, log: log).renew()
-        editor = AgendaEditor(store: sampleStore, reader: system, executor: system, lockURL: lock, log: log)
+        editor = AgendaEditor(store: sampleStore, reader: system, executor: system, lockURL: lock, log: log, retryDelay: 0)
+        if scenario == .stuckEdit, var rule = file.rules.first(where: { !$0.isNative }) {
+            system.refusesCancel = true
+            rule.hour += 1
+            _ = try? editor.update(rule)
+        }
         reader = system
         executor = system
         store = sampleStore
@@ -244,6 +251,7 @@ final class AppStore {
             case .success(let file):
                 rules = file
                 updateFullPot()
+                settleEditIfDone()
                 phase = simulatedPhase ?? .ready
             case .failure(let error):
                 phase = .readError(String(localized: "Não consegui ler as agendas do Robusta (\(error.localizedDescription)). Nada foi alterado."))
@@ -814,7 +822,63 @@ final class AppStore {
         }
     }
 
-    private func perform(_ edit: @escaping @Sendable (AgendaEditor) throws -> Void) {
+    // MARK: Editar
+
+    func update(_ agenda: AgendaItem) {
+        let rule = agenda.rule
+        perform { try $0.update(rule) }
+    }
+
+    func update(_ window: AwakeWindow) {
+        perform { try $0.update(window) }
+    }
+
+    func update(once wake: WakeItem, at date: Date, kind: WakeKind) {
+        guard let event = wake.event, event.ownerKind == .robustaManual else { return }
+        perform { try $0.updateOnce(event, type: kind.eventType, date: date) }
+    }
+
+    /// Uma edição que não terminou, com o que ainda falta e o que sobrou.
+    struct OpenEdit: Equatable {
+        var edit: PendingEdit
+        var status: EditPlanner.Status
+    }
+
+    /// nil enquanto uma ação roda: o registro existe durante a própria edição.
+    var openEdit: OpenEdit? {
+        guard !isBusy, let edit = rules.pendingEdit else { return nil }
+        let status = EditPlanner.status(of: edit, file: rules, snapshot: snapshot, now: Date(), calendar: calendar)
+        return status.isSettled ? nil : OpenEdit(edit: edit, status: status)
+    }
+
+    /// O registro de uma edição que já se resolveu (ex.: o reabastecimento limpou as sobras) é descartado.
+    private func settleEditIfDone() {
+        guard !isBusy, rules.pendingEdit != nil, openEdit == nil else { return }
+        let editor = editor
+        rules.pendingEdit = nil
+        Task.detached { try? editor.settlePendingEdit() }
+    }
+
+    func revertEdit() {
+        perform(message: { error in
+            // Aqui "cedo demais" é o horário anterior, que já passou.
+            error as? AgendaEditor.EditError == .tooSoon
+                ? String(localized: "O horário anterior já passou: não dá para reverter. Apague manualmente.")
+                : nil
+        }) { try $0.revertPendingEdit() }
+    }
+
+    /// "Apagar manualmente": fica a versão nova e as sobras aparecem para apagar uma a uma.
+    func keepEdit() {
+        perform { try $0.keepPendingEdit() }
+    }
+
+    func cancelLeftover(_ event: PowerEvent) {
+        perform { try $0.cancelLeftover(event) }
+    }
+
+    private func perform<T>(message custom: @escaping @Sendable (Error) -> String? = { _ in nil },
+                            _ edit: @escaping @Sendable (AgendaEditor) throws -> T) {
         guard !isBusy else { return }
         isBusy = true
         actionError = nil
@@ -822,16 +886,20 @@ final class AppStore {
         Task {
             let error = await Task.detached { () -> String? in
                 do {
-                    try edit(editor)
+                    _ = try edit(editor)
                     return nil
                 } catch {
-                    return Self.message(for: error)
+                    return custom(error) ?? Self.message(for: error)
                 }
             }.value
             actionError = error
             isBusy = false
             refresh()
         }
+    }
+
+    private nonisolated static func reason(_ detail: String) -> String {
+        detail.isEmpty ? String(localized: "sem detalhes") : detail
     }
 
     nonisolated static func message(for error: Error) -> String {
@@ -847,10 +915,22 @@ final class AppStore {
             String(localized: "Essa agenda não existe mais. A lista foi atualizada.")
         case AgendaEditor.EditError.invalidRule:
             String(localized: "Agenda inválida: escolha um horário e pelo menos um dia.")
+        case AgendaEditor.EditError.duplicate:
+            String(localized: "Já existe uma dose única desse tipo nesse horário.")
+        case AgendaEditor.EditError.editPending:
+            String(localized: "Resolva primeiro a edição que não terminou, no aviso acima.")
+        case AgendaEditor.EditError.notApplied(let detail):
+            String(localized: "Não consegui salvar a mudança. A versão anterior continua valendo (\(reason(detail))).")
+        case AgendaEditor.EditError.incomplete(let detail):
+            String(localized: "Não consegui agendar a versão nova. Tente de novo ou reverta (\(reason(detail))).")
+        case AgendaEditor.EditError.stillScheduled(let detail):
+            String(localized: "Essa dose continua agendada: o macOS não a apagou (\(reason(detail))).")
+        case AgendaEditor.EditError.nativeUncertain(let detail):
+            String(localized: "Não consegui mudar a recorrência nativa nem confirmar a anterior. Confira o item nativo na lista de agendas (\(reason(detail))).")
         case FileLock.LockError.busy:
             String(localized: "Outra renovação está em andamento. Tente de novo em alguns segundos.")
         case PmsetRunner.RunError.failed(_, let stderr):
-            String(localized: "O macOS recusou a mudança (\(stderr.isEmpty ? String(localized: "sem detalhes") : stderr)).")
+            String(localized: "O macOS recusou a mudança (\(reason(stderr))).")
         default:
             String(localized: "Não deu certo: \(error.localizedDescription)")
         }

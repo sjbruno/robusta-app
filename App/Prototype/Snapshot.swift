@@ -16,6 +16,9 @@ enum Snapshot {
         var expandGroups = false
         var fullHeight = false
         var formOpen = false
+        var editOpen = false
+        /// Edição pendente depois de "Apagar manualmente".
+        var manualEdit = false
         var skipOnboarding = false
         /// Aba dos Ajustes a capturar (nil = janela principal).
         var settings: SettingsTab? = nil
@@ -34,6 +37,9 @@ enum Snapshot {
         Case(name: "ajustes-desinstalado", scenario: .normal, tab: .agenda, settings: .about, uninstall: 2),
         Case(name: "so-nativa", scenario: .firstRun, tab: .agenda, fullHeight: true, skipOnboarding: true),
         Case(name: "agenda-form", scenario: .normal, tab: .agenda, fullHeight: true, formOpen: true),
+        Case(name: "agenda-editar", scenario: .normal, tab: .agenda, fullHeight: true, editOpen: true),
+        Case(name: "agenda-edicao-pendente", scenario: .stuckEdit, tab: .agenda, fullHeight: true),
+        Case(name: "agenda-edicao-manual", scenario: .stuckEdit, tab: .agenda, fullHeight: true, manualEdit: true),
         Case(name: "agenda-dia", scenario: .normal, tab: .agenda, selectedDayOffset: 1),
         Case(name: "automacoes", scenario: .normal, tab: .automations),
         Case(name: "automacoes-abertas", scenario: .normal, tab: .automations, expandGroups: true),
@@ -59,6 +65,8 @@ enum Snapshot {
                 store.automationGroupsStartExpanded = item.expandGroups
                 store.unboundedHeight = item.fullHeight
                 store.formStartsOpen = item.formOpen
+                store.editStartsOpen = item.editOpen
+                if item.manualEdit { store.keepEdit() }
                 if item.skipOnboarding { store.showOnboarding = false }
                 store.uninstallStartsConfirming = item.uninstall == 1
                 if item.uninstall == 2 { store.previewUninstallDone() }

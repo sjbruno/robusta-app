@@ -20,7 +20,7 @@ It extends macOS's limit on scheduled wake times: instead of a single recurring 
 
 Requirements: macOS 27 and a Mac with Apple silicon.
 
-1. Download `Robusta-0.1.0.dmg` from [Releases](https://github.com/sjbruno/robusta-app/releases).
+1. Download the `.dmg` of the [latest release](https://github.com/sjbruno/robusta-app/releases/latest).
 2. Open the `.dmg` and drag **Robusta** to **Applications**.
 3. Open Robusta. If macOS blocks it, allow it once:
    - click **Done**;
@@ -37,6 +37,7 @@ Requirements: macOS 27 and a Mac with Apple silicon.
 - **Native schedule:** the only recurring schedule macOS itself keeps. It works even with Robusta closed or uninstalled. Use it for your most important schedule.
 - **Single shot:** happens once and leaves the list.
 - **Full pot:** keeps your Mac awake through a time window (for example, 9 AM to 6 PM), even with the lid closed. To work, your Mac must be plugged in.
+- **Editing:** the pencil next to a shot or full pot changes it. Robusta schedules the new version, checks it, and only then deletes the old one. If the old one will not go after 3 attempts, it asks whether you want to revert or delete it manually.
 - **Caffeine lasts:** after each shot, Robusta keeps your Mac awake for a few minutes (10 by default) so your automations have time to start.
 - **Automations:** the Automations tab finds the routines scheduled in Orca, Codex and Claude Desktop and shows whether each one has a shot at the right time. If not, the **+ Shot** button creates the missing one.
 - **Daily refill:** Robusta keeps the shots for the next 14 days scheduled and refills the list on its own every day, even with the app closed.

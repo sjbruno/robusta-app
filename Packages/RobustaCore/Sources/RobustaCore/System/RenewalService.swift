@@ -48,12 +48,8 @@ public struct RenewalService: Sendable {
 
     /// Calcula o plano sem trava e sem executar.
     public func plan(now: Date = Date()) throws -> RenewalPlan {
-        let rules = try store.load()
-        let snapshot = reader.read()
-        let manual = snapshot.events.filter { $0.owner == Robusta.OwnerID.manual && $0.date > now }.count
-        return RenewalPlanner.plan(
-            rules: rules.renewalRules, nativeOn: snapshot.repeatSchedule.powerOn, current: snapshot.events,
-            now: now, calendar: calendar, manualCount: manual)
+        let file = try store.load()
+        return RenewalPlanner.plan(file: file, snapshot: reader.read(), now: now, calendar: calendar)
     }
 
     /// Renova. Com `dryRun`, só calcula e registra o que faria.

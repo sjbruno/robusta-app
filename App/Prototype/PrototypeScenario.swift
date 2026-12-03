@@ -11,5 +11,6 @@ enum PrototypeScenario: String, CaseIterable, Identifiable {
     case noPermission = "Exemplo: sem permissão"
     case readError = "Exemplo: erro de leitura"
     case dense = "Exemplo: muitas doses"
+    case stuckEdit = "Exemplo: edição pendente"
     var id: Self { self }
 }

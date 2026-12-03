@@ -8,6 +8,8 @@ final class SimulatedSystem: ScheduleReading, PmsetExecuting, @unchecked Sendabl
     private let lock = NSLock()
     private var state: SchedSnapshot
     let permission: Bool
+    /// Cenário "edição pendente": o cancelamento é recusado.
+    var refusesCancel = false
 
     init(_ state: SchedSnapshot, permission: Bool) {
         self.state = state
@@ -23,7 +25,7 @@ final class SimulatedSystem: ScheduleReading, PmsetExecuting, @unchecked Sendabl
             switch command {
             case .schedule(let event): state.events.append(event)
             case .cancel(let event):
-                guard let index = state.events.firstIndex(where: { $0.key == event.key }) else {
+                guard !refusesCancel, let index = state.events.firstIndex(where: { $0.key == event.key }) else {
                     throw PmsetRunner.RunError.failed(status: 1, stderr: "Error in scheduling operation")
                 }
                 state.events.remove(at: index)

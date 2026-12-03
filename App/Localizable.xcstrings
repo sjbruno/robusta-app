@@ -561,6 +561,38 @@
         }
       }
     },
+    "A edição para %@ não terminou. Concluir ou voltar para %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The edit to %@ did not finish. Finish it or go back to %@?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A edição para %@ não terminou. Concluir ou voltar para %@?"
+          }
+        }
+      }
+    },
+    "A nova versão (%@) está agendada, mas não consegui apagar a anterior (%@) em %lld tentativas. O que você quer fazer?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version (%@) is scheduled, but I could not delete the previous one (%@) in %lld attempts. What do you want to do?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A nova versão (%@) está agendada, mas não consegui apagar a anterior (%@) em %lld tentativas. O que você quer fazer?"
+          }
+        }
+      }
+    },
     "A recorrência nativa atual (%@ às %@) vira agenda do Robusta, sem deixar de acontecer.": {
       "localizations": {
         "en": {
@@ -701,6 +733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agenda inválida: escolha um horário e pelo menos um dia."
+          }
+        }
+      }
+    },
+    "Agenda o que falta da versão nova.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedules what is still missing from the new version."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda o que falta da versão nova."
           }
         }
       }
@@ -849,6 +897,22 @@
         }
       }
     },
+    "Apagar a dose de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the shot of %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar a dose de %@"
+          }
+        }
+      }
+    },
     "Apagar agenda": {
       "localizations": {
         "en": {
@@ -925,6 +989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apagar esta agenda também remove a recorrência nativa do macOS."
+          }
+        }
+      }
+    },
+    "Apagar manualmente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete manually"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar manualmente"
           }
         }
       }
@@ -1361,6 +1441,22 @@
         }
       }
     },
+    "Concluir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concluir"
+          }
+        }
+      }
+    },
     "Continuar": {
       "localizations": {
         "en": {
@@ -1777,6 +1873,102 @@
         }
       }
     },
+    "Editar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "Editar a dose única de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the single shot of %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar a dose única de %@"
+          }
+        }
+      }
+    },
+    "Editar agenda das %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the %@ schedule"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar agenda das %@"
+          }
+        }
+      }
+    },
+    "Editar bule cheio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit full pot"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar bule cheio"
+          }
+        }
+      }
+    },
+    "Editar bule cheio das %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the %@ full pot"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar bule cheio das %@"
+          }
+        }
+      }
+    },
+    "Editar dose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit shot"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar dose"
+          }
+        }
+      }
+    },
     "Efeito da dose": {
       "localizations": {
         "en": {
@@ -1889,6 +2081,38 @@
         }
       }
     },
+    "Essa dose continua agendada: o macOS não a apagou (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shot is still scheduled: macOS did not delete it (%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa dose continua agendada: o macOS não a apagou (%@)."
+          }
+        }
+      }
+    },
+    "Esta dose não é mais de nenhuma agenda. O reabastecimento diário a apaga.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shot no longer belongs to any schedule. The daily refill deletes it."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta dose não é mais de nenhuma agenda. O reabastecimento diário a apaga."
+          }
+        }
+      }
+    },
     "Esta dose passa a ser a recorrência nativa do macOS e continua valendo mesmo sem o Robusta.": {
       "localizations": {
         "en": {
@@ -1933,6 +2157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta recorrência nativa não foi criada pelo Robusta. Apagar pode atrapalhar quem a criou. Apagar mesmo assim?"
+          }
+        }
+      }
+    },
+    "Esta é a recorrência nativa: salvar muda também a do macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the native schedule: saving also changes the macOS one."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a recorrência nativa: salvar muda também a do macOS."
           }
         }
       }
@@ -1997,6 +2237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fechar app"
+          }
+        }
+      }
+    },
+    "Fica a versão nova; você apaga o que sobrou, uma dose por vez.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new version stays; you delete the leftovers, one shot at a time."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fica a versão nova; você apaga o que sobrou, uma dose por vez."
           }
         }
       }
@@ -2141,6 +2397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Início do bule cheio: %@, %@–%@. Apagar o bule cheio cancela as doses de início dele."
+          }
+        }
+      }
+    },
+    "Já existe uma dose única desse tipo nesse horário.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already a single shot of this type at that time."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já existe uma dose única desse tipo nesse horário."
           }
         }
       }
@@ -2705,6 +2977,22 @@
         }
       }
     },
+    "Não consegui agendar a versão nova. Tente de novo ou reverta (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I could not schedule the new version. Try again or revert (%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui agendar a versão nova. Tente de novo ou reverta (%@)."
+          }
+        }
+      }
+    },
     "Não consegui ativar a renovação diária (%@).": {
       "localizations": {
         "en": {
@@ -2769,6 +3057,22 @@
         }
       }
     },
+    "Não consegui mudar a recorrência nativa nem confirmar a anterior. Confira o item nativo na lista de agendas (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I could not change the native schedule or confirm the previous one. Check the native item in the schedules list (%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui mudar a recorrência nativa nem confirmar a anterior. Confira o item nativo na lista de agendas (%@)."
+          }
+        }
+      }
+    },
     "Não consegui mudar o \"Abrir no login\" (%@). Confira em Ajustes do Sistema > Geral > Itens de Início.": {
       "localizations": {
         "en": {
@@ -2781,6 +3085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não consegui mudar o \"Abrir no login\" (%@). Confira em Ajustes do Sistema > Geral > Itens de Início."
+          }
+        }
+      }
+    },
+    "Não consegui salvar a mudança. A versão anterior continua valendo (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I could not save the change. The previous version still applies (%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui salvar a mudança. A versão anterior continua valendo (%@)."
           }
         }
       }
@@ -2945,6 +3265,22 @@
         }
       }
     },
+    "O horário anterior já passou: não dá para reverter. Apague manualmente.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous time has passed, so it cannot be reverted. Delete manually."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O horário anterior já passou: não dá para reverter. Apague manualmente."
+          }
+        }
+      }
+    },
     "O macOS guarda só uma recorrência nativa de doses.": {
       "localizations": {
         "en": {
@@ -3085,6 +3421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "O que você vai autorizar"
+          }
+        }
+      }
+    },
+    "O reabastecimento diário também apaga o que sobrar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily refill also deletes whatever is left."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O reabastecimento diário também apaga o que sobrar."
           }
         }
       }
@@ -3681,6 +4033,38 @@
         }
       }
     },
+    "Resolva primeiro a edição que não terminou, no aviso acima.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First resolve the unfinished edit in the notice above."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolva primeiro a edição que não terminou, no aviso acima."
+          }
+        }
+      }
+    },
+    "Reverter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revert"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverter"
+          }
+        }
+      }
+    },
     "Robusta": {
       "localizations": {
         "en": {
@@ -3965,6 +4349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sistema/Apple"
+          }
+        }
+      }
+    },
+    "Sobraram doses de uma edição (%@). Apague abaixo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some shots were left over from an edit (%@). Delete them below."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobraram doses de uma edição (%@). Apague abaixo."
           }
         }
       }
@@ -4337,6 +4737,22 @@
         }
       }
     },
+    "Volta para a versão anterior e apaga a nova.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes back to the previous version and deletes the new one."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volta para a versão anterior e apaga a nova."
+          }
+        }
+      }
+    },
     "Voltar": {
       "localizations": {
         "en": {
@@ -4397,6 +4813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "amanhã"
+          }
+        }
+      }
+    },
+    "bule cheio %@–%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full pot %@–%@, %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bule cheio %@–%@, %@"
           }
         }
       }

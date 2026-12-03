@@ -60,6 +60,7 @@ enum DS {
         /// acima do círculo). Medido ajustando um círculo aos pixels do arco, 13 pt regular.
         static let refreshRotationAnchor = UnitPoint(x: 0.4894, y: 0.5637)
         static let delete = "trash"
+        static let edit = "pencil"
         static let add = "plus"
         static let warning = "exclamationmark.triangle.fill"
         static let awake = "cup.and.saucer"
