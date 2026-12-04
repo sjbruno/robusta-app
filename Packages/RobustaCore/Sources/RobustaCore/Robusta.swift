@@ -34,6 +34,7 @@ public enum Robusta {
 
     public static var rulesFile: URL { supportDirectory.appending(path: "rules.json") }
     public static var lockFile: URL { supportDirectory.appending(path: ".lock") }
+    public static var renewalHeartbeatFile: URL { supportDirectory.appending(path: "renew.started") }
 
     public static var logDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Robusta")

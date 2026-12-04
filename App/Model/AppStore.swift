@@ -414,40 +414,82 @@ final class AppStore {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Evita duas trocas de registro ao mesmo tempo: cada leitura chama `registerRenewalAgent`.
+    private var isRegisteringAgent = false
+    /// Nenhuma tentativa funcionou: só tenta de novo na próxima abertura do app.
+    private var gaveUpOnAgent = false
+
     /// Registra o `robusta-renew` como agente de login (sem senha). Só com o app em
     /// /Applications: a build de desenvolvimento não vira a renovação diária do Mac.
     ///
     /// O macOS prende o registro ao binário que existia na hora. Depois de uma atualização ou
     /// reinstalação ele passa a matar o agente ao iniciar (`Launch Constraint Violation`) mesmo com o
-    /// status "ativo". Por isso, quando o `robusta-renew` muda, o registro é desfeito e refeito.
+    /// status "ativo". Por isso, quando o `robusta-renew` muda, o registro é refeito até o agente
+    /// iniciar (`RenewalAgentRegistration`).
     func registerRenewalAgent() {
         guard scenario == .live, uninstallState == .idle, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
+        guard !isRegisteringAgent, !gaveUpOnAgent else { return }
         let agent = Self.renewalAgent
-        let defaults = UserDefaults.standard
         let fingerprint = Self.renewerFingerprint()
-        let changed = fingerprint != nil && defaults.string(forKey: Self.renewerFingerprintKey) != fingerprint
+        let changed = fingerprint != nil
+            && UserDefaults.standard.string(forKey: Self.renewerFingerprintKey) != fingerprint
         guard agent.status != .enabled || changed else { return }
-        let wasRegistered = agent.status != .notRegistered
-        do {
-            if changed, wasRegistered {
-                try? agent.unregister()
-            }
-            try agent.register()
-            // Testado no macOS 27: o primeiro registro de um app recém-instalado deixa o agente
-            // quebrado (o launchd o mata ao iniciar). Desregistrar e registrar de novo conserta.
-            if !wasRegistered {
-                try? agent.unregister()
+        // Mesmo binário, só desligado ou aguardando aprovação: um registro basta.
+        guard changed || agent.status == .notRegistered else {
+            do {
                 try agent.register()
+                finishRenewalRegistration(changed: changed, fingerprint: fingerprint)
+            } catch {
+                reportAgentFailure(error)
             }
-            if let fingerprint { defaults.set(fingerprint, forKey: Self.renewerFingerprintKey) }
-            Log(category: "app").info("renovação diária: agente registrado\(changed ? " de novo (o robusta-renew mudou)" : "")")
-        } catch {
-            actionError = String(localized: "Não consegui ativar a renovação diária (\(error.localizedDescription)).")
+            return
         }
-        if agent.status == .requiresApproval {
+        isRegisteringAgent = true
+        Task {
+            defer { isRegisteringAgent = false }
+            let registration = RenewalAgentRegistration(
+                register: {
+                    // Desinstalar no meio da sequência não pode ligar o agente de novo.
+                    guard self.uninstallState == .idle else { throw CancellationError() }
+                    if Self.renewalAgent.status != .notRegistered { try? await Self.renewalAgent.unregister() }
+                    try Self.renewalAgent.register()
+                },
+                hasStarted: { RenewalHeartbeat().hasBeat(since: $0) },
+                needsApproval: { Self.renewalAgent.status == .requiresApproval },
+                requestStart: {
+                    let target = "gui/\(getuid())/\(Robusta.daemonLabel)"
+                    _ = await Task.detached { try? ProcessRunner.run("/bin/launchctl", ["kickstart", target]) }.value
+                })
+            do {
+                let started = try await registration.run()
+                guard uninstallState == .idle else { return }
+                if started {
+                    finishRenewalRegistration(changed: changed, fingerprint: fingerprint)
+                } else {
+                    gaveUpOnAgent = true
+                    reportAgentFailure(nil)
+                }
+            } catch {
+                guard uninstallState == .idle else { return }
+                gaveUpOnAgent = true
+                reportAgentFailure(error)
+            }
+        }
+    }
+
+    /// A impressão digital só é guardada aqui: se algo falhar, a próxima abertura tenta de novo.
+    private func finishRenewalRegistration(changed: Bool, fingerprint: String?) {
+        if let fingerprint { UserDefaults.standard.set(fingerprint, forKey: Self.renewerFingerprintKey) }
+        Log(category: "app").info("renovação diária: agente registrado\(changed ? " de novo (o robusta-renew mudou)" : "")")
+        if Self.renewalAgent.status == .requiresApproval {
             actionError = String(localized: "Para a renovação diária, aprove o Robusta em Ajustes do Sistema > Geral > Itens de Início.")
             SMAppService.openSystemSettingsLoginItems()
         }
+    }
+
+    private func reportAgentFailure(_ error: Error?) {
+        Log(category: "app").error("renovação diária: o agente não iniciou\(error.map { " (\($0.localizedDescription))" } ?? "")")
+        actionError = String(localized: "Não consegui ativar o reabastecimento diário. Feche e abra o Robusta daqui a alguns minutos.")
     }
 
     // MARK: Agentes de IA

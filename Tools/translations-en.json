@@ -189,7 +189,7 @@
   "Nova dose": "New shot",
   "Nunca apaga doses de outros apps nem muda outros ajustes de energia.": "Never deletes other apps' shots or changes other energy settings.",
   "Não autorizado": "Not authorized",
-  "Não consegui ativar a renovação diária (%@).": "Couldn't turn on the daily renewal (%@).",
+  "Não consegui ativar o reabastecimento diário. Feche e abra o Robusta daqui a alguns minutos.": "Couldn't turn on the daily refill. Quit and reopen Robusta in a few minutes.",
   "Não consegui ler as agendas do Robusta (%@). Nada foi alterado.": "Couldn't read Robusta's schedules (%@). Nothing was changed.",
   "Não consegui ler as automações (%@). As outras fontes seguem normais.": "Couldn't read the automations (%@). The other sources still work.",
   "Não consegui ler as doses agendadas no Mac. Nada foi alterado.": "Couldn't read the shots scheduled on this Mac. Nothing was changed.",

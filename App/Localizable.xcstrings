@@ -2993,18 +2993,18 @@
         }
       }
     },
-    "Não consegui ativar a renovação diária (%@).": {
+    "Não consegui ativar o reabastecimento diário. Feche e abra o Robusta daqui a alguns minutos.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't turn on the daily renewal (%@)."
+            "value": "Couldn't turn on the daily refill. Quit and reopen Robusta in a few minutes."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não consegui ativar a renovação diária (%@)."
+            "value": "Não consegui ativar o reabastecimento diário. Feche e abra o Robusta daqui a alguns minutos."
           }
         }
       }

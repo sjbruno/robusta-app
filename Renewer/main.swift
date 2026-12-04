@@ -50,6 +50,9 @@ while !arguments.isEmpty {
 }
 guard ["renew", "status"].contains(command) else { fail("comando desconhecido: \(command)\n\(usage)", .usage) }
 
+// Avisa o app de que o agente iniciou (ele confere depois de registrar).
+if command == "renew" && !dryRun { RenewalHeartbeat().beat() }
+
 // MARK: Formatação
 
 func describe(_ event: PowerEvent) -> String {
