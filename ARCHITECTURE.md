@@ -18,7 +18,7 @@ Writing to `pmset` needs root. Robusta never runs its own code as root: the one-
 | `…/Commands/` | `PmsetCommand`: builds the `pmset` argv and validates owner, type and days against the sudoers rules. Has no case for `cancelall` or `cancel <index>`. |
 | `…/Planning/` | `RenewalPlanner` (what to create and cancel; pure and idempotent), `EditPlanner` (what is still missing or left over in an edit; pure) and `CoveragePlanner` (automation coverage). |
 | `…/Automations/` | Read-only readers for Orca, Codex and Claude Desktop schedules, cron and RRULE parsing. |
-| `…/System/` | `PowerScheduleReader` (IOKit), `ProcessRunner`, `PmsetRunner` (`sudo -n`), `RulesStore`, `FileLock`, `Log`, `RenewalService`, `AgendaEditor` (every user edit, in a safe order, plus uninstall), `AwakeAssertions`/`KeepAwake`. |
+| `…/System/` | `PowerScheduleReader` (IOKit), `ProcessRunner`, `PmsetRunner` (`sudo -n`), `RulesStore`, `FileLock`, `Log`, `RenewalService`, `RenewalAgentRegistration` and `RenewalHeartbeat` (getting the daily refill agent to really start), `AgendaEditor` (every user edit, in a safe order, plus uninstall), `AwakeAssertions`/`KeepAwake`. |
 | `…/CLI/` | The logic of `robusta-cli`: `CLIParser` (arguments), `CLIRunner` (commands, text/JSON output, exit codes), `CLIGuide` (instructions for agents and the `SKILL.md`) and `SkillRegistry`. Tested with `swift test`; the executable only calls them. |
 | `App/` | SwiftUI `MenuBarExtra` app. `Model/AppStore.swift` is the window state; `Design/` holds the tokens (`DS`), shared components and formatting; `Views/` the screens; `Prototype/` sample data and a simulated `pmset` (debug builds only). |
 | `Renewer/` | `robusta-renew` CLI, embedded in `Robusta.app/Contents/MacOS/`. Exit codes: 0 ok, 1 a command failed, 2 another renewal is running, 3 not authorized, 64 usage. |
@@ -84,9 +84,10 @@ It lets the user's AI agent (Claude Code, Codex…) list, add and remove Robusta
 ## The daily refill agent (`robusta-renew` through launchd)
 
 - The app registers `robusta-renew` with `SMAppService.agent` (only when it runs from `/Applications`). It runs at login and at 03:17.
-- **macOS 27 pins the registration to the binary that existed at that moment.** On a fresh install the first `register()` leaves the agent broken: launchd kills it at start (`Launch Constraint Violation`, `OS_REASON_CODESIGNING`, `job state = spawn failed`) while `SMAppService.status` still says "enabled". `unregister()` followed by `register()` fixes it.
-- The same happens after any update, because `robusta-renew` links `RobustaCore` and its `cdhash` changes. Cause (verified on macOS 27): the agent's record keeps the launch constraint of the previous binary, and `unregister()` + `register()` reuses that record. macOS only drops the old constraint on a **second launch attempt** after the refusal (`Requesting LWCR update on next spawn`). So `RenewalAgentRegistration` registers, checks that the agent really started (`robusta-renew` writes a `RenewalHeartbeat`), and if not asks for a start with `launchctl kickstart` before registering again. The app stores the SHA-256 of the embedded `robusta-renew` only after that, so a failure is retried on the next launch. **Test an update over the previous release, not only a clean install.**
-- To check it: `launchctl kickstart -k gui/$(id -u)/io.github.sjbruno.robusta.renew`, then `launchctl print` should show `last exit code = 0`, and no new `robusta-renew-*.ips` should appear in `~/Library/Logs/DiagnosticReports`. Repeat this after a clean install before every release.
+- **macOS 27 pins the registration to the binary that existed at that moment** (its `cdhash`; the app is ad hoc signed). After a new `robusta-renew` is registered, launchd may kill it at start (`Launch Constraint Violation`, `OS_REASON_CODESIGNING`, `job state = spawn failed`) while `SMAppService.status` still says "enabled". This happens on a fresh install and after any update, because `robusta-renew` links `RobustaCore` and its `cdhash` changes with it.
+- **Cause** (verified on macOS 27): the agent's record keeps the launch constraint of the previous binary, and `unregister()` + `register()` reuses that record, however many times and however long you wait. macOS only drops the old constraint on a **second launch attempt** after the refusal (`Requesting LWCR update on next spawn` in the system log).
+- So `RenewalAgentRegistration` registers, checks that the agent really started (`robusta-renew` writes a `RenewalHeartbeat` when it runs) and, if not, asks for a start with `launchctl kickstart`, waits, and registers again (up to 3 times). The app stores the SHA-256 of the embedded `robusta-renew` only after success, so a failure is reported and retried on the next launch. One refused launch (and its crash report) per update is expected.
+- To check it: `launchctl kickstart -k gui/$(id -u)/io.github.sjbruno.robusta.renew`, then `launchctl print` should show `last exit code = 0`, and no **new** `robusta-renew-*.ips` should appear in `~/Library/Logs/DiagnosticReports`. Before every release, do this **after updating over the previous release** and after a clean install. Do not run `launchctl kickstart` yourself before the app finishes registering: it supplies the second attempt and hides a failure.
 
 ## `pmset` behavior worth knowing
 
@@ -127,6 +128,7 @@ sh Tools/make-dmg.sh                                # build/dist/Robusta-<versio
 | `pmset` owners | `robusta` (single shots), `robusta.agenda` (generated from schedules) |
 | Schedules | `~/Library/Application Support/Robusta/rules.json` |
 | Lock | `~/Library/Application Support/Robusta/.lock` |
+| Daily refill heartbeat | `~/Library/Application Support/Robusta/renew.started` (time of the last `robusta-renew` start) |
 | CLI for agents | `/Applications/Robusta.app/Contents/MacOS/robusta-cli` |
 | Skills installed by the CLI | `~/Library/Application Support/Robusta/skills.json` (folders only) |
 | Log | `~/Library/Logs/Robusta/robusta.log` and unified log subsystem `io.github.sjbruno.robusta` |

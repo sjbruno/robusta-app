@@ -2,7 +2,7 @@ import Foundation
 import RobustaCore
 
 // robusta-renew: mantém os próximos 14 dias agendados a partir das agendas do app.
-// Roda pelo LaunchDaemon (no boot e uma vez por dia) como o usuário, nunca como root.
+// Roda pelo agente de login (no login e uma vez por dia) como o usuário, nunca como root.
 //
 //   robusta-renew [renew] [--dry-run] [--rules <arquivo>]
 //   robusta-renew status [--rules <arquivo>]
