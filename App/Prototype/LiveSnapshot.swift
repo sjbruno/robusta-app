@@ -100,6 +100,73 @@ enum LiveSnapshot {
         }
     }
 
+    /// `Robusta -spin-test`: o caso do teste de recursos que travou a 0.3.0. Abre a janela
+    /// real, pede uma leitura e fecha a janela com o ícone de atualizar ainda girando.
+    /// Saída: 0 a leitura terminou nas 3 rodadas; 1 a thread principal travou;
+    /// 2 não deu para testar (a janela não abriu).
+    static func scheduleSpinTestIfRequested(store: AppStore) {
+        guard ProcessInfo.processInfo.arguments.contains("-spin-test") else { return }
+        store.showOnboarding = false
+        // Fora da thread principal: com ela presa, nada agendado nela rodaria.
+        startWatchdog(seconds: 60)
+        after(1.5) {
+            guard let item = statusItem() else {
+                log("spin-test: status item não encontrado")
+                exit(2)
+            }
+            spinRound(1, of: 3, item: item, store: store)
+        }
+    }
+
+    private static func spinRound(_ round: Int, of total: Int, item: NSStatusItem, store: AppStore) {
+        present(item)
+        after(4.0) { // a leitura de abertura termina antes
+            guard let window = menuWindow(), window.isVisible else {
+                log("spin-test: a janela não abriu")
+                exit(2)
+            }
+            // Leitura longa: a real pode acabar antes do fechamento e o teste não provaria nada.
+            store.holdsReading = true
+            after(0.7) {
+                dismiss(item)
+                // O fim da leitura depende da thread principal: presa, isto nunca roda.
+                after(2.0) {
+                    store.holdsReading = false
+                    after(3.0) {
+                        guard !store.isRefreshing else {
+                            log("spin-test: FALHOU, a leitura não terminou depois de fechar a janela")
+                            exit(1)
+                        }
+                        log("spin-test: rodada \(round) de \(total) ok")
+                        guard round < total else { exit(0) }
+                        spinRound(round + 1, of: total, item: item, store: store)
+                    }
+                }
+            }
+        }
+    }
+
+    private nonisolated static func startWatchdog(seconds: TimeInterval) {
+        Thread.detachNewThread {
+            Thread.sleep(forTimeInterval: seconds)
+            FileHandle.standardError.write(Data("spin-test: FALHOU, a thread principal travou\n".utf8))
+            exit(1)
+        }
+    }
+
+    private static func menuWindow() -> NSWindow? {
+        NSApp.windows.first { String(describing: type(of: $0)).contains("MenuBarExtra") }
+    }
+
+    private static func dismiss(_ item: NSStatusItem) {
+        let cancel = NSSelectorFromString("cancel")
+        if let session = item.value(forKey: "expandedInterfaceSession") as? NSObject, session.responds(to: cancel) {
+            session.perform(cancel)
+        } else {
+            menuWindow()?.orderOut(nil)
+        }
+    }
+
     /// Clique sintético (down + up) num ponto da janela, medido a partir do topo.
     private static func clickInWindow(fromTop: CGFloat, x: CGFloat) {
         guard let window = NSApp.windows.first(where: { String(describing: type(of: $0)).contains("MenuBarExtra") }) else { return }

@@ -12,6 +12,7 @@ struct RobustaApp: App {
         Snapshot.runIfRequested()
         LiveSnapshot.scheduleIfRequested(store: store)
         LiveSnapshot.scheduleSettingsIfRequested()
+        LiveSnapshot.scheduleSpinTestIfRequested(store: store)
         #endif
     }
 

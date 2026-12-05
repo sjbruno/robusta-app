@@ -228,7 +228,16 @@ final class AppStore {
 
     /// Relê tudo fora da thread principal (IOKit, `rules.json` e `sudo -n -l`).
     /// Alguma leitura em andamento (a rápida ou a das automações): o ícone de atualizar gira.
-    var isRefreshing: Bool { isReadingSchedule || isReadingAutomations }
+    var isRefreshing: Bool {
+        #if DEBUG
+        if holdsReading { return true }
+        #endif
+        return isReadingSchedule || isReadingAutomations
+    }
+    #if DEBUG
+    /// `-spin-test`: mantém uma leitura "em andamento" o tempo que o teste precisar.
+    var holdsReading = false
+    #endif
     private var isReadingSchedule = false
 
     func refresh() {

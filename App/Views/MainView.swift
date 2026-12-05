@@ -296,17 +296,49 @@ private struct AuthorizationBanner: View {
 /// acelera, as do meio são constantes enquanto qualquer leitura durar e a última
 /// desacelera até parar na posição de repouso. Nunca para no meio de uma volta.
 /// (Os `symbolEffect` de rotação paravam no meio da volta e voltavam ao repouso com um salto.)
+///
+/// Quem marca o ritmo das voltas é o relógio (`Task.sleep`), nunca o `completion` do
+/// `withAnimation`: com a janela do `MenuBarExtra` sem foco, o completion dispara na hora,
+/// e encadear voltas por ele prende a thread principal num loop sem fim.
 private struct RefreshButton: View {
     @Bindable var store: AppStore
     @State private var angle: Double = 0
     @State private var spinning = false
 
-    private enum Turn { case single, start, middle, end }
+    private enum Turn {
+        case single, start, middle, end
+
+        var seconds: Double {
+            switch self {
+            case .single: 0.8
+            case .start: 0.5
+            case .middle: 0.45
+            case .end: 0.6
+            }
+        }
+
+        var animation: Animation {
+            switch self {
+            case .single: .easeInOut(duration: seconds)
+            case .start: .easeIn(duration: seconds)
+            case .middle: .linear(duration: seconds)
+            case .end: .easeOut(duration: seconds)
+            }
+        }
+
+        func next(isReading: Bool) -> Turn? {
+            switch self {
+            case .start, .middle: isReading ? .middle : .end
+            // Uma leitura nova começou durante a última volta: recomeça.
+            case .single, .end: isReading ? .start : nil
+            }
+        }
+    }
 
     var body: some View {
         Button {
             store.refresh()
-            begin()
+            spin()
         } label: {
             Image(systemName: DS.Symbol.refresh)
                 .rotationEffect(.degrees(angle), anchor: DS.Symbol.refreshRotationAnchor)
@@ -315,33 +347,20 @@ private struct RefreshButton: View {
         .keyboardShortcut("r")
         .help("Atualizar (⌘R): relê as doses, as agendas, a autorização e as automações. Não muda nada.")
         .accessibilityLabel("Atualizar")
-        .onAppear { if store.isRefreshing { begin() } }
-        .onChange(of: store.isRefreshing) { if store.isRefreshing { begin() } }
+        .onAppear { if store.isRefreshing { spin() } }
+        .onChange(of: store.isRefreshing) { if store.isRefreshing { spin() } }
     }
 
-    private func begin() {
+    private func spin() {
         guard !spinning else { return }
-        turn(store.isRefreshing ? .start : .single)
-    }
-
-    private func turn(_ kind: Turn) {
         spinning = true
-        let animation: Animation = switch kind {
-        case .single: .easeInOut(duration: 0.8)
-        case .start: .easeIn(duration: 0.5)
-        case .middle: .linear(duration: 0.45)
-        case .end: .easeOut(duration: 0.6)
-        }
-        withAnimation(animation) {
-            angle += 360
-        } completion: {
-            switch kind {
-            case .start, .middle:
-                turn(store.isRefreshing ? .middle : .end)
-            case .single, .end:
-                spinning = false
-                // Uma leitura nova começou durante a última volta: recomeça.
-                if store.isRefreshing { turn(.start) }
+        Task {
+            defer { spinning = false }
+            var turn: Turn? = store.isRefreshing ? .start : .single
+            while let current = turn {
+                withAnimation(current.animation) { angle += 360 }
+                do { try await Task.sleep(for: .seconds(current.seconds)) } catch { return }
+                turn = current.next(isReading: store.isRefreshing)
             }
         }
     }
